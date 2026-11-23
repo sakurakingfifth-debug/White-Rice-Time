@@ -232,9 +232,9 @@ fun PuiGlassPill(
                             Color.White.copy(alpha = 0f)
                         ),
                         center = local,
-                        radius = 46.dp.toPx()
+                        radius = 68.dp.toPx()
                     ),
-                    radius = 46.dp.toPx(),
+                    radius = 68.dp.toPx(),
                     center = local
                 )
             }
