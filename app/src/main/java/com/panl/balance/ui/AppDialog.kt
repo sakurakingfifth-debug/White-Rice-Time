@@ -148,7 +148,9 @@ fun AppDialog(
                 shape = RoundedCornerShape(28.dp),
                 color = scheme.surfaceContainerLowest
             ) {
-                Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp)) {
+                // 四周留白对齐：上 26 / 下 26 / 左右 24；按钮上方间距 22（Spacer 18 + DialogButtons 自带 4），
+                // 上下左右呼吸感一致，不会显得底部挤
+                Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 26.dp)) {
                     Text(
                         title,
                         style = MaterialTheme.typography.headlineSmall,
@@ -171,7 +173,7 @@ fun AppDialog(
                             content = content
                         )
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
                     DialogButtons(
                         confirmText = confirmText,
                         onConfirm = { closeWith(onConfirm) },
