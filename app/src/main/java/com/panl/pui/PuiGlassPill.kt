@@ -16,7 +16,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -113,7 +112,6 @@ fun PuiGlassPill(
 
     Box(
         modifier
-            .fillMaxWidth()
             .height(height)
             .onGloballyPositioned { coords ->
                 backdrop?.let {

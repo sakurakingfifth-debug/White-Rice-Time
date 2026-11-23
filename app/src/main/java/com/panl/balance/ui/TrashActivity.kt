@@ -184,13 +184,12 @@ fun TrashScreen(onBack: () -> Unit) {
                 text = "一键恢复",
                 onClick = { confirmRestoreAll = true },
                 backdrop = pillBackdrop,
+                // 尺寸与位置对齐首页 NavBar：宽 188dp（2 × 88dp + 内边距）、高 56dp、
+                // 距屏幕底 16dp + 手势条 —— 这样两个悬浮胶囊看起来是同一套东西
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        bottom = 26.dp + bottomInset
-                    )
+                    .width(188.dp)
+                    .padding(bottom = 16.dp + bottomInset)
             )
         }
     }

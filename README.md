@@ -834,6 +834,11 @@ Phone / Split / SliderVertical / Selected），应用界面不用它们。
   一样会自动退化成普通 `startActivity`；
 - 因此它不再销毁主页面之外的任何东西 —— 主页面本来就在下面，返回也不需要恢复状态。
 
+### 玻璃胶囊的尺寸对齐 NavBar（4.18）
+
+`PuiGlassPill` 不再强制通栏，宽度交给调用方。回收站按 NavBar 的尺寸给：**188dp × 56dp**
+（NavBar = 2 × 88dp item + 2 × 6dp 内边距），距底 `16dp + 手势条`，居中对齐。
+
 ### 玻璃胶囊的触点光效（4.18）
 
 和 NavBar 一致：按下时在手指位置画一团白色柔光（`radialGradient`，alpha 0.30 → 0.45× → 0，
