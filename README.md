@@ -834,6 +834,16 @@ Phone / Split / SliderVertical / Selected），应用界面不用它们。
   一样会自动退化成普通 `startActivity`；
 - 因此它不再销毁主页面之外的任何东西 —— 主页面本来就在下面，返回也不需要恢复状态。
 
+### 玻璃胶囊的触点光效（4.18）
+
+和 NavBar 一致：按下时在手指位置画一团白色柔光（`radialGradient`，alpha 0.30 → 0.45× → 0，
+140ms 亮起 / 260ms 熄灭），拖动时跟着手指走。
+
+位置要**反算回未变形的局部坐标**（`cx + (glowPos.x - cx - tx) / sx`），否则胶囊一拉伸光斑就跑偏。
+
+半径取 46dp（NavBar 是 76dp）：胶囊只有 56dp 高，76dp 会把整条都照亮，看不出「跟随」，
+46dp 才是局部一团。
+
 ### 玻璃胶囊的投影：只在下方，强度减半（4.18）
 
 原来用 `Modifier.shadow(10.dp, CircleShape, clip = false)` —— 四周均匀扩散，顶部也有一圈，

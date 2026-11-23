@@ -1,5 +1,12 @@
 package com.panl.pui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -8,6 +15,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
@@ -81,6 +89,15 @@ fun PuiGlassPill(
     val edge = if (dark) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.08f)
 
     val scope = rememberCoroutineScope()
+
+    // 触点光效：手指按下的位置会出现一团柔光，跟着手指走（和 NavBar 一致）
+    var glowPos by remember { mutableStateOf(Offset.Zero) }
+    var touching by remember { mutableStateOf(false) }
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (touching) 0.30f else 0f,
+        animationSpec = tween(durationMillis = if (touching) 140 else 260),
+        label = "pillGlow",
+    )
     val pullX = remember { Animatable(0f) }
     val pullY = remember { Animatable(0f) }
     val press = remember { Animatable(1f) }
@@ -143,6 +160,8 @@ fun PuiGlassPill(
                         ((y - halfH) / halfH).coerceIn(-5f, 5f).times(0.14f)
                             .coerceIn(-PILL_MAX_PULL_Y, PILL_MAX_PULL_Y)
 
+                    touching = true
+                    glowPos = down.position
                     scope.launch { press.animateTo(PILL_PRESS_SCALE, PillPressSpring) }
                     scope.launch { pullX.animateTo(pullXFor(down.position.x), PillBounceSpring) }
                     scope.launch { pullY.animateTo(pullYFor(down.position.y), PillBounceSpring) }
@@ -154,6 +173,7 @@ fun PuiGlassPill(
                     val slop = viewConfiguration.touchSlop
 
                     drag(down.id) { change ->
+                        glowPos = change.position
                         moved += change.positionChange().getDistance()
                         if (!dragged && moved > slop) dragged = true
                         if (dragged) {
@@ -179,6 +199,7 @@ fun PuiGlassPill(
                     }
 
                     // 松手：两个方向各自回弹（过冲再晃回来）；没拖动就当成点击
+                    touching = false
                     scope.launch { press.animateTo(1f, PillPressSpring) }
                     scope.launch { pullX.animateTo(0f, PillBounceSpring) }
                     scope.launch { pullY.animateTo(0f, PillBounceSpring) }
@@ -187,6 +208,38 @@ fun PuiGlassPill(
             },
         contentAlignment = Alignment.Center
     ) {
+        // 触点光效：画在玻璃之上、文字之下。位置要反算回「未变形」的局部坐标，
+        // 否则胶囊一拉伸光斑就跟着跑偏（和 NavBar 同一套算法）
+        if (glowAlpha > 0.01f) {
+            Canvas(Modifier.fillMaxSize()) {
+                val px = pullX.value
+                val py = pullY.value
+                val sx = pillScaleX(px, py, press.value)
+                val sy = pillScaleY(px, py, press.value)
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val tx = px * size.width / 2f
+                val ty = py * size.height / 2f
+                val local = Offset(
+                    cx + (glowPos.x - cx - tx) / sx,
+                    cy + (glowPos.y - cy - ty) / sy
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = glowAlpha),
+                            Color.White.copy(alpha = glowAlpha * 0.45f),
+                            Color.White.copy(alpha = 0f)
+                        ),
+                        center = local,
+                        radius = 46.dp.toPx()
+                    ),
+                    radius = 46.dp.toPx(),
+                    center = local
+                )
+            }
+        }
+
         Text(
             text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
