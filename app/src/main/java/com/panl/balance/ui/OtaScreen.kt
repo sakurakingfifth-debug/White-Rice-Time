@@ -36,6 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.panl.balance.data.ReleaseInfo
 import com.panl.balance.data.UpdateClient
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import com.panl.pui.PuiTopFade
+import com.panl.pui.progressiveTopBlur
+import com.panl.pui.rememberPuiTopBlurHeight
 import com.panl.pui.PuiGroup
 import com.panl.pui.PuiIcon
 import com.panl.pui.PuiIconView
@@ -83,43 +89,60 @@ fun OtaScreen(onBack: () -> Unit) {
     val latest = (state as? OtaState.Done)?.info
     val hasUpdate = latest != null && UpdateClient.compare(latest.version, currentVersion) > 0
 
-    Column(
+    // 和回收站/设置页同一套边到边处理：不让系统硬留白条，自己吃掉状态栏与手势条
+    val blurHeight = rememberPuiTopBlurHeight(extra = TopBlurExtra)
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val scroll = rememberScrollState()
+
+    Box(
         Modifier
             .fillMaxSize()
             .background(scheme.background)
-            .systemBarsPadding()
     ) {
-        // 顶栏：返回 + 标题
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 16.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                Chevron(size = 18.dp, color = scheme.onSurface, direction = -1)
-            }
-            Spacer(Modifier.width(6.dp))
-            Text(
-                "软件更新",
-                style = MaterialTheme.typography.headlineSmall,
-                color = scheme.onSurface
-            )
-        }
-
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
+                .then(
+                    if (Appearance.blurEnabled) {
+                        Modifier.progressiveTopBlur(blurHeight, maxRadius = 16.dp)
+                    } else {
+                        Modifier
+                    }
+                )
+                .verticalScroll(scroll)
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    // 顶部留出状态栏 + 模糊带的高度，内容滚上去才会被虚化而不是一刀切
+                    top = blurHeight + 4.dp,
+                    bottom = 24.dp + bottomInset
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // 顶栏：返回 + 标题（跟着内容一起滚，滚走就是普通标题）
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = (-8).dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Chevron(size = 18.dp, color = scheme.onSurface, direction = -1)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "软件更新",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = scheme.onSurface
+                )
+            }
+
             Hero()
 
             PuiGroup(title = null) {
@@ -180,6 +203,23 @@ fun OtaScreen(onBack: () -> Unit) {
                 OtaAction(PuiIcon.Code, "GitHub") { openUrl(context, UpdateClient.REPO_URL) }
             }
         }
+
+        // 顶部渐隐：状态栏那一段内容淡出
+        PuiTopFade(height = blurHeight, topAlpha = 0.5f)
+
+        // 底部渐隐：内容滚到手势条附近时淡出，而不是被屏幕边缘硬切
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(28.dp + bottomInset)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        1f to scheme.background
+                    )
+                )
+        )
     }
 }
 
