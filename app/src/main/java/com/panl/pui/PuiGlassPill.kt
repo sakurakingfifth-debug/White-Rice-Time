@@ -20,7 +20,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -110,7 +113,13 @@ fun PuiGlassPill(
                 translationX = px * size.width / 2f
                 translationY = py * size.height / 2f
             }
-            .shadow(if (dark) 0.dp else 10.dp, CircleShape, clip = false)
+            // 底部投影：和 NavBar 同一套「逐层下沉 + 左右淡出」，只有下方有阴影；
+            // 强度按用户要求再减半（每层 alpha 0.0138，叠加后视觉约为原来的一半）
+            .capsuleBottomShadow(
+                color = if (dark) Color.White else Color.Black,
+                alpha = if (dark) 0.016f else 0.0138f,
+                drop = 4.dp
+            )
             .clip(CircleShape)
             .background(fill)
             .background(
@@ -191,3 +200,47 @@ private fun pillScaleX(px: Float, py: Float, press: Float) =
 
 private fun pillScaleY(px: Float, py: Float, press: Float) =
     (1f + abs(py)) * (1f - abs(px) * 0.25f) * press
+
+/**
+ * 只在**下方**出现的胶囊投影。
+ *
+ * 做法是把同一个胶囊路径逐层向下平移、叠着画：靠近主体处被覆盖次数最多、最浓，越往下越淡，
+ * 露出来的月牙就是「光从上面来、影子往下折」的感觉。左右两端再用横向渐变淡出，
+ * 否则圆角会把阴影「带」到两侧，看着像描边。
+ */
+private fun Modifier.capsuleBottomShadow(
+    color: Color,
+    alpha: Float,
+    drop: Dp,
+    layers: Int = 4,
+    edgeFade: Float = 0.14f,
+): Modifier = this.drawBehind {
+    val spread = drop.toPx()
+    val step = spread / layers
+    val r = size.height / 2f
+    val solid = color.copy(alpha = alpha)
+    val clear = color.copy(alpha = 0f)
+    for (i in 1..layers) {
+        val d = step * i
+        val capsule = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = Rect(0f, d, size.width, size.height + d),
+                    radiusX = r,
+                    radiusY = r,
+                )
+            )
+        }
+        drawPath(
+            capsule,
+            Brush.horizontalGradient(
+                0f to clear,
+                edgeFade to solid,
+                (1f - edgeFade) to solid,
+                1f to clear,
+                startX = 0f,
+                endX = size.width,
+            )
+        )
+    }
+}
