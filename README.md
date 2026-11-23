@@ -834,6 +834,19 @@ Phone / Split / SliderVertical / Selected），应用界面不用它们。
   一样会自动退化成普通 `startActivity`；
 - 因此它不再销毁主页面之外的任何东西 —— 主页面本来就在下面，返回也不需要恢复状态。
 
+### 玻璃胶囊按钮：和首页 NavBar 同一套材质（4.18）
+
+首页底部 NavBar 的毛玻璃不是「画在栏体上」的：页面内容那一层带一个**胶囊形状蒙版的原生 RenderEffect 模糊**
+（`NavBackdrop` + `progressiveTopBlur(backdrop = ...)`），栏体只画半透明底色 + 顶部高光 + 0.5dp 描边，
+透过去的模糊就是毛玻璃。
+
+回收站的「一键恢复」现在复用同一套：新增 `pui/PuiGlassPill.kt`，自己把位置尺寸写回 `NavBackdrop`
+（`barOrigin` / `barSize`，喂零值 `pullX/pullY` 和 1 的 `press`），页面内容层挂
+`navBackdropSource` + `progressiveTopBlur(..., backdrop = pillBackdrop)`。
+之前那块「底部 170dp 渐隐」随之删掉 —— 玻璃本来就该透出下面的内容。
+
+要点：`NavBackdrop` 的几何字段是 `internal`，所以这个组件必须放在 `com.panl.pui` 包里，不能写在业务包。
+
 ### 回收站那颗「一键恢复」的取色与按压效果（4.17）
 
 参照「小布指令」详情页的「添加至自动指令」逐条对齐，四条都是实测出来的：

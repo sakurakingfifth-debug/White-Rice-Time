@@ -36,19 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.launch
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.unit.sp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -64,6 +53,9 @@ import com.panl.pui.PuiDivider
 import com.panl.pui.PuiGhostButton
 import com.panl.pui.PuiGroup
 import com.panl.pui.PuiPageTitle
+import com.panl.pui.PuiGlassPill
+import com.panl.pui.rememberNavBackdrop
+import com.panl.pui.navBackdropSource
 import com.panl.pui.PuiTopFade
 import com.panl.pui.progressiveTopBlur
 import com.panl.pui.rememberPuiTopBlurHeight
@@ -95,6 +87,8 @@ fun TrashScreen(onBack: () -> Unit) {
     val prefs = remember { Prefs(context) }
     val entries = Trash.entries
     val blurHeight = rememberPuiTopBlurHeight(extra = TopBlurExtra)
+    // 底部胶囊的毛玻璃：内容层按胶囊形状做原生模糊，胶囊本体只画半透明玻璃
+    val pillBackdrop = rememberNavBackdrop(Appearance.navBlurPx.dp)
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     var confirmClear by remember { mutableStateOf(false) }
@@ -114,11 +108,12 @@ fun TrashScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .then(
                     if (Appearance.blurEnabled) {
-                        Modifier.progressiveTopBlur(blurHeight, maxRadius = 16.dp)
+                        Modifier.progressiveTopBlur(blurHeight, maxRadius = 16.dp, backdrop = pillBackdrop)
                     } else {
                         Modifier
                     }
                 )
+                .navBackdropSource(pillBackdrop)
                 .verticalScroll(pageScroll)
                 .padding(start = 16.dp, end = 16.dp, top = blurHeight + 4.dp, bottom = 104.dp + bottomInset),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -183,36 +178,23 @@ fun TrashScreen(onBack: () -> Unit) {
 
         // 常驻胶囊：整站一键恢复
         if (entries.isNotEmpty()) {
-            // 底部渐隐：列表继续往下滚时从后面淡出，胶囊才不会透出底下的文字
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(170.dp + bottomInset)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            // 到胶囊所在的区域就必须完全不透，否则半透明的胶囊会透出底下的记录
-                            0.62f to scheme.background,
-                            1f to scheme.background
-                        )
-                    )
-            )
-            // 滚动时收起，停下来再回来（参考那颗按钮在列表滚动时不会一直压在内容上）
+            // 滚动时收起，停下来再回来
             AnimatedVisibility(
                 visible = !pageScroll.isScrollInProgress,
                 enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 2 },
                 exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 2 },
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
-                RestoreAllPill(
+                // 材质与首页 NavBar 一致：毛玻璃 + 胶囊 + 细描边，本身就是按钮
+                PuiGlassPill(
                     text = "一键恢复",
+                    onClick = { confirmRestoreAll = true },
+                    backdrop = pillBackdrop,
                     modifier = Modifier.padding(
-                        start = 40.dp,
-                        end = 40.dp,
-                        bottom = 28.dp + bottomInset
-                    ),
-                    onClick = { confirmRestoreAll = true }
+                        start = 20.dp,
+                        end = 20.dp,
+                        bottom = 26.dp + bottomInset
+                    )
                 )
             }
         }
@@ -322,90 +304,6 @@ private fun ConfirmDialog(
             body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-/**
- * 底部胶囊按钮，样式对齐「小布指令」详情页那颗「添加至自动指令」：
- *
- * - **不透明**：底色是 primary 与页面底色按 62% 混出来的实色。之前直接用半透明 primary，
- *   列表滚到下面时会从按钮里透出来，看着像残影。
- * - **按压涟漪**：参考视频里按下时是一圈柔和的白色圆晕缓慢扩散（约 600ms）再淡出，
- *   不是 Material 那种一下就没的 ripple。这里自己用 `Animatable` 画一圈径向扩散的白色圆。
- */
-@Composable
-private fun RestoreAllPill(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    // 62% 主题色压白底 ≈ 参考色 #7FA37F；但主题色本身偏灰，混出来会发闷，
-    // 所以再把彩度往外推一点（远离同亮度的灰），视觉上才是参考那种「鲜一点的莫兰迪绿」
-    val base = lerp(scheme.background, scheme.primary, 0.62f)
-    // 注意：Color 的 lerp 会把 fraction 截断到 0..1，想「外推」提高彩度必须自己算
-    val gray = (base.red + base.green + base.blue) / 3f
-    fun boost(c: Float) = (gray + (c - gray) * 1.5f).coerceIn(0f, 1f)
-    val fill = Color(boost(base.red), boost(base.green), boost(base.blue))
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    // 扩散（radius）和亮度（alpha）分开：按住时圆晕一直在，松手才淡掉
-    val spread = remember { Animatable(0f) }
-    val glow = remember { Animatable(0f) }
-
-    LaunchedEffect(pressed) {
-        if (pressed) {
-            spread.snapTo(0f)
-            glow.snapTo(0f)
-            launch { glow.animateTo(1f, tween(durationMillis = 130)) }
-            launch { spread.animateTo(1f, tween(durationMillis = 620, easing = LinearOutSlowInEasing)) }
-        } else {
-            glow.animateTo(0f, tween(durationMillis = 280))
-        }
-    }
-
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(CircleShape)
-            .background(fill)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick
-            )
-            .drawWithContent {
-                drawContent()
-                val a = glow.value
-                if (a > 0f) {
-                    // 用径向渐变做「柔光」：中心稍亮、边缘化开，比实心白圆更像参考里那层雾状的光
-                    val r = size.height * 0.40f + size.width * 0.62f * spread.value
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.42f * a),
-                                Color.White.copy(alpha = 0.16f * a),
-                                Color.White.copy(alpha = 0f)
-                            ),
-                            center = center,
-                            radius = r
-                        ),
-                        radius = r,
-                        center = center
-                    )
-                }
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp
-            ),
-            color = Color.White
         )
     }
 }
