@@ -66,7 +66,7 @@ fun App(vm: BalanceViewModel = sharedBalanceViewModel()) {
         val scope = rememberCoroutineScope()
         val blurHeight = rememberPuiTopBlurHeight(extra = TopBlurExtra)
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val navBlur = with(density) { Appearance.navBlurPx.toDp() }
+        val navBlur = with(density) { Appearance.navbarBlurPx.toDp() }
         val topBlur = with(density) { Appearance.topBlurPx.toDp() }
         val backdrop = rememberNavBackdrop(blurRadius = navBlur)
         val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

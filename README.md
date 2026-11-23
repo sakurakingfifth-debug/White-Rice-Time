@@ -834,6 +834,18 @@ Phone / Split / SliderVertical / Selected），应用界面不用它们。
   一样会自动退化成普通 `startActivity`；
 - 因此它不再销毁主页面之外的任何东西 —— 主页面本来就在下面，返回也不需要恢复状态。
 
+### 模糊拆成两个设置（4.18）
+
+原来「浮窗背景模糊」一个滑杆同时管弹窗和首页 NavBar。现在拆开：
+
+| 设置项 | 管什么 | 默认 |
+|---|---|---|
+| 浮窗背景模糊 | 弹窗背后的页面模糊（`AppDialog` 的 `Modifier.blur`） | 13 px |
+| 导航栏模糊度 | 首页 NavBar + 回收站玻璃胶囊的原生模糊半径 | 48 px |
+
+新增 `Prefs.navbarBlurPx`（key `navbar_blur_px`）、`Appearance.navbarBlurPx`，
+`App.kt` 的 `rememberNavBackdrop` 改读它，回收站胶囊同理。
+
 ### 玻璃胶囊的拖拽回弹（4.18）
 
 和 NavBar 一样跟手变形：按下时 `press` 收到 0.97，手指拖动时 `pullX/pullY` 跟着走

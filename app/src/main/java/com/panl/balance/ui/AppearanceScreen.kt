@@ -243,8 +243,19 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     min = 2,
                     max = 100,
                     suffix = "px",
-                    showDivider = false,
+                    showDivider = true,
                     onChange = { Appearance.updateNavBlurPx(it) }
+                )
+                PuiSliderRow(
+                    icon = null,
+                    label = "导航栏模糊度",
+                    value = Appearance.navbarBlurPx,
+                    enabled = Appearance.blurEnabled,
+                    min = 2,
+                    max = 100,
+                    suffix = "px",
+                    showDivider = false,
+                    onChange = { Appearance.updateNavbarBlurPx(it) }
                 )
             }
 

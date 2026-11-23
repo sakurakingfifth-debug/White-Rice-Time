@@ -88,7 +88,7 @@ fun TrashScreen(onBack: () -> Unit) {
     val entries = Trash.entries
     val blurHeight = rememberPuiTopBlurHeight(extra = TopBlurExtra)
     // 底部胶囊的毛玻璃：内容层按胶囊形状做原生模糊，胶囊本体只画半透明玻璃
-    val pillBackdrop = rememberNavBackdrop(Appearance.navBlurPx.dp)
+    val pillBackdrop = rememberNavBackdrop(Appearance.navbarBlurPx.dp)
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     var confirmClear by remember { mutableStateOf(false) }

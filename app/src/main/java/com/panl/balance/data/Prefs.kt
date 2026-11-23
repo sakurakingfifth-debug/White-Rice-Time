@@ -84,6 +84,11 @@ class Prefs(context: Context) {
         get() = sp.getInt(K_NAV_BLUR, 48).coerceIn(2, 100)
         set(value) = sp.edit().putInt(K_NAV_BLUR, value.coerceIn(2, 100)).apply()
 
+    /** 首页底部导航栏（毛玻璃）的模糊半径（px）。和弹窗模糊分开调。 */
+    var navbarBlurPx: Int
+        get() = sp.getInt(K_NAVBAR_BLUR, 48).coerceIn(2, 100)
+        set(value) = sp.edit().putInt(K_NAVBAR_BLUR, value.coerceIn(2, 100)).apply()
+
     /** 实时更新通知（Android 16+ 会被提升为状态栏实时动态）。 */
     var liveNotification: Boolean
         get() = sp.getBoolean(K_LIVE_NOTIFY, false)
@@ -265,6 +270,7 @@ class Prefs(context: Context) {
         private const val K_BLUR_ENABLED = "blur_enabled"
         private const val K_TOP_BLUR = "top_blur_px"
         private const val K_NAV_BLUR = "nav_blur_px"
+        private const val K_NAVBAR_BLUR = "navbar_blur_px"
 
         private const val K_API_KEY = "api_key"
         private const val K_AUTO = "auto_refresh"

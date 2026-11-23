@@ -46,6 +46,9 @@ object Appearance {
     var navBlurPx by mutableIntStateOf(48)
         private set
 
+    var navbarBlurPx by mutableIntStateOf(48)
+        private set
+
     private var prefs: Prefs? = null
 
     fun load(context: Context) {
@@ -57,6 +60,7 @@ object Appearance {
         blurEnabled = p.blurEnabled
         topBlurPx = p.topBlurPx
         navBlurPx = p.navBlurPx
+        navbarBlurPx = p.navbarBlurPx
     }
 
     fun updateThemeMode(value: String) {
@@ -89,6 +93,11 @@ object Appearance {
     fun updateNavBlurPx(value: Int) {
         navBlurPx = value
         prefs?.navBlurPx = value
+    }
+
+    fun updateNavbarBlurPx(value: Int) {
+        navbarBlurPx = value
+        prefs?.navbarBlurPx = value
     }
 
     /** 当前是否深色：明暗三态里 `System` 才看系统。 */
