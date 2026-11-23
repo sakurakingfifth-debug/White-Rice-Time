@@ -106,6 +106,8 @@ fun TrashScreen(onBack: () -> Unit) {
         Modifier
             .fillMaxSize()
             .background(scheme.background)
+            // 弹窗打开时整页虚化（半径跟「浮窗背景模糊」走）
+            .dialogBackdropBlur()
     ) {
         Column(
             Modifier

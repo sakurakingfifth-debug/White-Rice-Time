@@ -77,6 +77,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
         Modifier
             .fillMaxSize()
             .background(scheme.background)
+            .dialogBackdropBlur()
     ) {
         Column(
             Modifier

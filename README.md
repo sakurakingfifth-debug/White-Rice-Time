@@ -891,6 +891,18 @@ Material3 默认的弹窗按钮是两个文字按钮，主次不分，深色底�
 `surfaceContainerLowest` 的卡片上根本看不出边界 —— 取消键的浅底改用
 `onSurface.copy(alpha = 0.08f)`，浅色/深色主题下都能看出层次。
 
+### 弹窗背景模糊：从系统跨窗口模糊改成应用内模糊（4.18）
+
+早先给弹窗窗口加 `FLAG_BLUR_BEHIND` + `blurBehindRadius`，ColorOS 上一开始能用，
+后来同参数下完全不糊 —— `dumpsys window` 里 `BLUR_BEHIND` 和半径 46 都在，合成器就是不生成模糊，
+属于系统侧行为不可控。
+
+现在改成**应用内自己糊**：`AppDialog` 打开时把计数加一（`DialogBackdrop`），
+页面根节点挂 `Modifier.dialogBackdropBlur()`，读同一个「浮窗背景模糊」滑杆当半径，
+用 `Modifier.blur(radius, BlurredEdgeTreatment.Unbounded)`。弹窗关闭计数归零，页面恢复清晰。
+
+好处是不依赖系统是否开启跨窗口模糊；代价是模糊的是自家页面内容（弹窗场景下也就这些）。
+
 ### 弹窗背景模糊（4.17）
 
 应用里的弹窗（清空确认、后台隐藏确认、回收站删除、自定义 ARGB、自检）都是独立的 `Dialog` 窗口，

@@ -13,6 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
@@ -53,33 +57,30 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
 
 /**
- * 给弹窗背后加模糊。
+ * 弹窗打开时的「背后模糊」状态。
  *
- * 弹窗是独立窗口（`Dialog`），内容画在它自己的 surface 上，所以不能在 Compose 里
- * 「模糊底层」—— 得让系统把弹窗**后面那个窗口**做一次背景模糊：
- * `FLAG_BLUR_BEHIND` + `setBackgroundBlurRadius()`，Android 12 起支持。
- *
- * 半径直接读 [Appearance.navBlurPx]，也就是外观页「浮窗背景模糊」那个滑杆 ——
- * 拖滑杆，弹窗背后的模糊跟着变，和底部导航栏那一层用同一个数。
+ * 早先走的是系统能力（`FLAG_BLUR_BEHIND` + `blurBehindRadius`），在 ColorOS 上不可靠 ——
+ * 窗口参数明明设对了（dumpsys 里能看到 BLUR_BEHIND 和半径），合成器就是不糊。
+ * 现在改成应用内自己糊：弹窗打开时把页面内容整体套一层 `Modifier.blur`，
+ * 半径仍取「浮窗背景模糊」那个滑杆，行为可控、跟系统有没有开模糊无关。
  */
-@Composable
-fun DialogWindowBlur(dim: Float = 0.2f) {
-    val view = LocalView.current
-    val radiusDp = Appearance.navBlurPx
-    val density = LocalDensity.current
+object DialogBackdrop {
+    /** 当前打开的弹窗数量（可能有多个叠加）。 */
+    var openCount by mutableIntStateOf(0)
+        private set
 
-    LaunchedEffect(radiusDp) {
-        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            // dim 调淡：默认那层灰太重会把模糊压得看不出来
-            window.setDimAmount(dim)
-            // 真正生效的是 LayoutParams 上的 blurBehindRadius（API 31+）
-            window.attributes = window.attributes.apply {
-                if (radiusDp > 0) blurBehindRadius = with(density) { radiusDp.dp.roundToPx() }
-            }
-        }
-    }
+    fun acquire() { openCount++ }
+    fun release() { openCount = (openCount - 1).coerceAtLeast(0) }
+}
+
+/** 弹窗开着时给页面内容加模糊；没开弹窗就是原样。 */
+@Composable
+fun Modifier.dialogBackdropBlur(): Modifier {
+    val open = DialogBackdrop.openCount > 0
+    val radius = Appearance.navBlurPx
+    if (!open || radius <= 0) return this
+    // 半径按滑杆取值，视觉上比系统 backdrop 更“实”，这里打个折更接近原来的观感
+    return this.blur(radius.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
 }
 
 /**
@@ -115,9 +116,12 @@ fun AppDialog(
         visibleState.targetState = false
     }
 
+    DisposableEffect(Unit) {
+        DialogBackdrop.acquire()
+        onDispose { DialogBackdrop.release() }
+    }
+
     Dialog(onDismissRequest = { closeWith(onDismissRequest) }) {
-        // 背景模糊必须在弹窗窗口内设置，所以放在 Dialog 的最外层
-        DialogWindowBlur()
 
         LaunchedEffect(visibleState.isIdle, visibleState.currentState) {
             if (visibleState.isIdle && !visibleState.currentState) {

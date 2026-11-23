@@ -36,6 +36,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.panl.balance.ui.BalancePage
+import com.panl.balance.ui.dialogBackdropBlur
 import com.panl.balance.ui.sharedBalanceViewModel
 import com.panl.balance.ui.BalanceViewModel
 import com.panl.balance.ui.Appearance
@@ -112,6 +113,8 @@ fun App(vm: BalanceViewModel = sharedBalanceViewModel()) {
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
+                // 弹窗打开时整页虚化（半径跟「浮窗背景模糊」走）
+                .dialogBackdropBlur()
         ) {
             HorizontalPager(
                 state = pagerState,
