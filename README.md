@@ -834,6 +834,20 @@ Phone / Split / SliderVertical / Selected），应用界面不用它们。
   一样会自动退化成普通 `startActivity`；
 - 因此它不再销毁主页面之外的任何东西 —— 主页面本来就在下面，返回也不需要恢复状态。
 
+### 玻璃胶囊的拖拽回弹（4.18）
+
+和 NavBar 一样跟手变形：按下时 `press` 收到 0.97，手指拖动时 `pullX/pullY` 跟着走
+（0.4 低通，略带滞后才有橡皮筋的粘滞感），松手用阻尼 0.42 的 spring 回弹，会过冲再晃回来。
+
+变形公式照搬 NavBar：`scaleX = (1+|px|)(1-|py|*0.15)press`、`scaleY = (1+|py|)(1-|px|*0.25)press`，
+再叠加 `translation = pull * size / 2`（远端固定、近端被拉出去）。胶囊把这两个 Animatable 交给
+`backdrop.pullX/pullY/press`，**模糊蒙版跟着一起变形**，拉出来的那一段也是糊的。
+
+注意幅度：一开始按 NavBar 的 0.05 系数算，实测在 1272px 屏上只有 ~5px 位移，肉眼看不出来；
+现在 Y 方向系数 0.14、上限 0.30，拖动 200px 约能拉到 1.2 倍高，手感才明显。
+
+点击判定放在同一个手势里：移动距离没超过 `touchSlop` 就当作点击（不再用 `clickable`）。
+
 ### 玻璃胶囊按钮：和首页 NavBar 同一套材质（4.18）
 
 首页底部 NavBar 的毛玻璃不是「画在栏体上」的：页面内容那一层带一个**胶囊形状蒙版的原生 RenderEffect 模糊**
