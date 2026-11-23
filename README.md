@@ -878,7 +878,7 @@ Phone / Split / SliderVertical / Selected），应用界面不用它们。
 2. **`lerp(Color, Color, fraction)` 会把 fraction 截断到 0..1**，想「外推」提彩度得自己按通道算：
    `g + (c - g) * 1.5`，否则代码看似生效、颜色其实一点没变（踩过一次）。
 
-另外列表滚动时胶囊会收起（`scrollState.isScrollInProgress`），停下再回来。
+胶囊是**常驻**的：早期做过「滚动时收起、停下再回来」，和真实 NavBar 的行为不一致（它滚下去也在），已删掉。
 
 ### 弹窗的进出场动画（4.17）
 

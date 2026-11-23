@@ -178,25 +178,20 @@ fun TrashScreen(onBack: () -> Unit) {
 
         // 常驻胶囊：整站一键恢复
         if (entries.isNotEmpty()) {
-            // 滚动时收起，停下来再回来
-            AnimatedVisibility(
-                visible = !pageScroll.isScrollInProgress,
-                enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 2 },
-                exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 2 },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                // 材质与首页 NavBar 一致：毛玻璃 + 胶囊 + 细描边，本身就是按钮
-                PuiGlassPill(
-                    text = "一键恢复",
-                    onClick = { confirmRestoreAll = true },
-                    backdrop = pillBackdrop,
-                    modifier = Modifier.padding(
+            // 常驻：不做滚动隐藏（真实 NavBar 也是常驻的，滚下去时不该消失）
+            // 材质与首页 NavBar 一致：毛玻璃 + 胶囊 + 细描边，本身就是按钮
+            PuiGlassPill(
+                text = "一键恢复",
+                onClick = { confirmRestoreAll = true },
+                backdrop = pillBackdrop,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
                         start = 20.dp,
                         end = 20.dp,
                         bottom = 26.dp + bottomInset
                     )
-                )
-            }
+            )
         }
     }
 
