@@ -47,7 +47,7 @@ import com.panl.pui.PuiFloatingNavBar
 import com.panl.pui.PuiIcon
 import com.panl.pui.PuiTopFade
 import com.panl.pui.navBackdropSource
-import com.panl.pui.progressiveTopBlur
+import com.panl.pui.puiProgressiveTopBlur
 import com.panl.pui.rememberNavBackdrop
 import com.panl.pui.rememberPuiTopBlurHeight
 import kotlinx.coroutines.delay
@@ -125,7 +125,7 @@ fun App(vm: BalanceViewModel = sharedBalanceViewModel()) {
                         if (supportsBlur) {
                             Modifier.then(
                                 if (Appearance.blurEnabled) {
-                                    Modifier.progressiveTopBlur(blurHeight, maxRadius = topBlur, backdrop = backdrop)
+                                    Modifier.puiProgressiveTopBlur(blurHeight, maxRadius = topBlur, backdrop = backdrop)
                                 } else {
                                     Modifier
                                 }

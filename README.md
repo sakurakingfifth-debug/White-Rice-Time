@@ -834,6 +834,33 @@ Phone / Split / SliderVertical / Selected），应用界面不用它们。
   一样会自动退化成普通 `startActivity`；
 - 因此它不再销毁主页面之外的任何东西 —— 主页面本来就在下面，返回也不需要恢复状态。
 
+### 合并 pui-demo 最新 NavBar（4.18 收尾）
+
+上游 `sakurakingfifth-debug/pui-demo` 已从「毛玻璃 NavBar」重做成**纯色方案**，并把实现搬进
+KMP 的 `commonMain/PuiNav.kt`。这次把导航栏整条链路搬了过来，不再自己维护分叉版本：
+
+| 文件 | 处理 |
+|---|---|
+| `PuiNav.kt`（48KB） | 原样搬入，替换我们的 `PuiFloatingNavBar.kt` |
+| `PuiShapes.kt` | 新增（超椭圆 `PuiSuperellipseShape`，栏体与胶囊共用同一套连续曲率） |
+| `PuiPlatformAndroid.kt` | 从上游 androidMain 拍平出来：顶部渐进模糊（含 NavBar 胶囊内原生模糊）、`puiMetaball`、`puiLensRefraction` + `LensSpec`、`PuiPlatformSupportsBlur`、`rememberStatusBarHeight` |
+| `PuiTopBlur.kt` | 删除（`puiProgressiveTopBlur` / `PuiTopFade` / `rememberPuiTopBlurHeight` 都由上游提供） |
+| `PuiGlassPill.kt` | 删除，回收站那颗胶囊改成 `PuiFloatingNavBar(items = listOf("一键恢复"))` |
+
+新 NavBar 的关键变化（用户要「完全一样」的部分）：
+
+- **纯色**：栏体 `#FFFCF8F9` / 暗色 `#FF252527`，选中胶囊 `#FFEFEDF0` / `#FF333335`；
+  不再有半透明玻璃、描边、触点白光（上游注释写明「一片 30% 白会破坏纯色，直接关掉」）
+- **尺寸**：栏高 62dp（原 56）、整条宽 204dp（2 Tab）、格宽 88dp、左右内边距 13dp、底边距 14dp
+- **形状**：超椭圆，圆角 31dp（= 高度一半），两端仍是半圆但曲率连续
+- **动效**：切换 Tab 时选中块靠 metaball 熔接「流」过去（source 滴 + 拖动中的胶囊）；
+  按下 `pressP` 放大 1.1；拖拽胶囊跟着手指走
+- **模糊**：`puiProgressiveTopBlur` 一次 AGSL 同时算顶部渐变模糊和胶囊内模糊，
+  用 `effScaleX/effShiftX`（已按父容器边界钳制）驱动蒙版，端头不会漏出脏边
+
+回收站那颗按钮现在就是单 Tab 的导航栏（114dp × 62dp，刷新图标 + 文案），和首页那条同源，
+改上游一处两边一起变。
+
 ### 玻璃胶囊的尺寸对齐 NavBar（4.18）
 
 `PuiGlassPill` 不再强制通栏，宽度交给调用方。回收站按 NavBar 的尺寸给：**188dp × 56dp**

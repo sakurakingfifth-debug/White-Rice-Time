@@ -47,7 +47,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.platform.LocalDensity
-import com.panl.pui.progressiveTopBlur
+import com.panl.pui.puiProgressiveTopBlur
 import com.panl.pui.rememberPuiTopBlurHeight
 import com.panl.pui.PuiTopFade
 import com.panl.pui.PuiPageTitle
@@ -84,7 +84,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .then(
                     if (Appearance.blurEnabled) {
-                        Modifier.progressiveTopBlur(blurHeight, maxRadius = topBlurRadius)
+                        Modifier.puiProgressiveTopBlur(blurHeight, maxRadius = topBlurRadius)
                     } else {
                         Modifier
                     }

@@ -53,11 +53,13 @@ import com.panl.pui.PuiDivider
 import com.panl.pui.PuiGhostButton
 import com.panl.pui.PuiGroup
 import com.panl.pui.PuiPageTitle
-import com.panl.pui.PuiGlassPill
 import com.panl.pui.rememberNavBackdrop
 import com.panl.pui.navBackdropSource
+import com.panl.pui.PuiFloatingNavBar
+import com.panl.pui.PuiBarMetrics
+import com.panl.pui.PuiIcon
 import com.panl.pui.PuiTopFade
-import com.panl.pui.progressiveTopBlur
+import com.panl.pui.puiProgressiveTopBlur
 import com.panl.pui.rememberPuiTopBlurHeight
 import androidx.compose.ui.platform.LocalContext
 
@@ -108,7 +110,7 @@ fun TrashScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .then(
                     if (Appearance.blurEnabled) {
-                        Modifier.progressiveTopBlur(blurHeight, maxRadius = 16.dp, backdrop = pillBackdrop)
+                        Modifier.puiProgressiveTopBlur(blurHeight, maxRadius = 16.dp, backdrop = pillBackdrop)
                     } else {
                         Modifier
                     }
@@ -178,18 +180,17 @@ fun TrashScreen(onBack: () -> Unit) {
 
         // 常驻胶囊：整站一键恢复
         if (entries.isNotEmpty()) {
-            // 常驻：不做滚动隐藏（真实 NavBar 也是常驻的，滚下去时不该消失）
-            // 材质与首页 NavBar 一致：毛玻璃 + 胶囊 + 细描边，本身就是按钮
-            PuiGlassPill(
-                text = "一键恢复",
-                onClick = { confirmRestoreAll = true },
+            // 直接复用 PUI 的悬浮导航栏组件（单 Tab = 一颗胶囊），
+            // 材质 / 形变 / 光效 / 阴影全部由库决定，和首页那条完全同源
+            PuiFloatingNavBar(
+                items = listOf("一键恢复"),
+                selectedIndex = 0,
+                onSelect = { confirmRestoreAll = true },
+                icons = listOf(PuiIcon.Refresh),
                 backdrop = pillBackdrop,
-                // 尺寸与位置对齐首页 NavBar：宽 188dp（2 × 88dp + 内边距）、高 56dp、
-                // 距屏幕底 16dp + 手势条 —— 这样两个悬浮胶囊看起来是同一套东西
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .width(188.dp)
-                    .padding(bottom = 16.dp + bottomInset)
+                    .padding(bottom = PuiBarMetrics.bottomMargin + bottomInset)
             )
         }
     }

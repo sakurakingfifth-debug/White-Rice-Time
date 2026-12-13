@@ -41,7 +41,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import com.panl.pui.PuiTopFade
-import com.panl.pui.progressiveTopBlur
+import com.panl.pui.puiProgressiveTopBlur
 import com.panl.pui.rememberPuiTopBlurHeight
 import com.panl.pui.PuiGroup
 import com.panl.pui.PuiIcon
@@ -105,7 +105,7 @@ fun OtaScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .then(
                     if (Appearance.blurEnabled) {
-                        Modifier.progressiveTopBlur(blurHeight, maxRadius = 16.dp)
+                        Modifier.puiProgressiveTopBlur(blurHeight, maxRadius = 16.dp)
                     } else {
                         Modifier
                     }

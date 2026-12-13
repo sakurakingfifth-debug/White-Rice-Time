@@ -48,7 +48,7 @@ import com.panl.pui.PuiPageTitle
 import com.panl.pui.PuiSliderRow
 import com.panl.pui.PuiSwitchRow
 import com.panl.pui.PuiTopFade
-import com.panl.pui.progressiveTopBlur
+import com.panl.pui.puiProgressiveTopBlur
 import com.panl.pui.rememberPuiTopBlurHeight
 
 /**
@@ -111,7 +111,7 @@ fun SyncScreen(vm: BalanceViewModel, onBack: () -> Unit) {
                 .fillMaxSize()
                 .then(
                     if (Appearance.blurEnabled) {
-                        Modifier.progressiveTopBlur(blurHeight, maxRadius = 16.dp)
+                        Modifier.puiProgressiveTopBlur(blurHeight, maxRadius = 16.dp)
                     } else {
                         Modifier
                     }
