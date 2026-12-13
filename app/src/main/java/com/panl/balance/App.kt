@@ -43,6 +43,7 @@ import com.panl.balance.ui.Appearance
 import com.panl.balance.ui.BalanceTheme
 import com.panl.balance.ui.SettingsPage
 import com.panl.balance.ui.TopBlurExtra
+import com.panl.pui.PuiBarMetrics
 import com.panl.pui.PuiFloatingNavBar
 import com.panl.pui.PuiIcon
 import com.panl.pui.PuiTopFade
@@ -157,17 +158,19 @@ fun App(vm: BalanceViewModel = sharedBalanceViewModel()) {
             // 顶部渐隐：内容滚进模糊区时自然淡出
             PuiTopFade(height = blurHeight, topAlpha = 0.5f)
 
+            // 参数对齐 pui-demo 的用法：选中项要有那块低调的托盘（showLens），
+            // 底边距用库里的 PuiBarMetrics.bottomMargin，别自己另写一个数
             PuiFloatingNavBar(
                 items = listOf("余额", "设置"),
                 selectedIndex = pagerState.currentPage,
                 onSelect = { scope.launch { pagerState.animateScrollToPage(it) } },
                 icons = listOf(PuiIcon.Coin, PuiIcon.Settings),
+                showLens = true,
                 backdrop = if (supportsBlur) backdrop else null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp)
                     .padding(
-                        bottom = 16.dp +
+                        bottom = PuiBarMetrics.bottomMargin +
                             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     )
             )
