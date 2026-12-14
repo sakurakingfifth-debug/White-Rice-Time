@@ -220,6 +220,9 @@ fun TrashScreen(onBack: () -> Unit) {
                 items = listOf("一键恢复"),
                 selectedIndex = 0,
                 onSelect = { confirmRestoreAll = true },
+                // 单 Tab 没有「切换」——松手时 idx == selectedIndex，只会走 onReselect；
+                // 不传它这个按钮就点不动（4.19 合并库之后一直如此）
+                onReselect = { confirmRestoreAll = true },
                 icons = listOf(PuiIcon.Refresh),
                 backdrop = pillBackdrop,
                 modifier = Modifier

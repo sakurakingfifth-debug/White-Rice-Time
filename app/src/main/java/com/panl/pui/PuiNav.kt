@@ -319,6 +319,12 @@ fun PuiFloatingNavBar(
     /** 每个 Tab 的图标；不传就按索引兜底。 */
     icons: List<PuiIcon> = emptyList(),
     /**
+     * 点「当前已选中」的 Tab 时也回调一次（默认 null 保持上游语义：只有切换才回调）。
+     * 单 Tab 当按钮用时（回收站「一键恢复」）必须传它 —— 否则 idx 永远等于 currentSelected，
+     * [onSelect] 永远不会触发。
+     */
+    onReselect: (() -> Unit)? = null,
+    /**
      * 自定义图标槽：传了就不用 [icons]。
      * 给的是 (下标, 当前着色)，调用方可以塞 ImageVector / 矢量资源，不再受 [PuiIcon] 枚举限制。
      */
@@ -405,6 +411,7 @@ fun PuiFloatingNavBar(
     // 一律用 rememberUpdatedState 保证读到最新。
     val currentSelected by rememberUpdatedState(selectedIndex)
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentOnReselect by rememberUpdatedState(onReselect)
 
     // 外部切换页面：整块「流」到新 Tab —— 源格缩成一团、珠子滚过去、目标格再撑开，
     // 途中靠 metaball 阈值把三块熔在一起（长出脖子）。一条 lensTravel 曲线全驱动。
@@ -555,7 +562,7 @@ fun PuiFloatingNavBar(
                     scope.launch { pullX.animateTo(0f, BarBounceSpring, initialVelocity = velX) }
                     scope.launch { pullY.animateTo(0f, BarBounceSpring, initialVelocity = velY) }
                     if (showLens) scope.launch { lensFrom = idx * itemW; lensTravel.snapTo(1f); lens.animateTo(idx * itemW, SettleSpring) }
-                    if (idx != currentSelected) currentOnSelect(idx)
+                    if (idx != currentSelected) currentOnSelect(idx) else currentOnReselect?.invoke()
                 }
             }
     ) {
