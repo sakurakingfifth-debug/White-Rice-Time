@@ -103,8 +103,23 @@ fun TrashScreen(onBack: () -> Unit) {
     val pageScroll = rememberScrollState()
     var pendingPurge by remember { mutableStateOf<HistoryEntry?>(null) }
     // 行退场动画：点恢复/彻底删除后先把这行标成「离场中」，等它缩没、淡完再真正改数据；
-    // 值是退场结束后要执行的动作（恢复或彻底删除），两类操作共用同一条动画路径
-    val pendingExit = remember { mutableStateMapOf<HistoryEntry, () -> Unit>() }
+    // 值是退场结束后要执行的动作（恢复或彻底删除），两类操作共用同一条动画路径。
+    // 批量操作（清空 / 一键恢复）给所有行登记 null 动作 + 下面这个一次性回调，
+    // 等最后一行离场完才执行一次。
+    val pendingExit = remember { mutableStateMapOf<HistoryEntry, (() -> Unit)?>() }
+    var bulkAfterExit by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    fun onRowExited(entry: HistoryEntry) {
+        val action = pendingExit.remove(entry)
+        action?.invoke()
+        if (pendingExit.isEmpty()) {
+            val bulk = bulkAfterExit
+            if (bulk != null) {
+                bulkAfterExit = null
+                bulk()
+            }
+        }
+    }
 
     Box(
         Modifier
@@ -170,7 +185,7 @@ fun TrashScreen(onBack: () -> Unit) {
                         AnimatedTrashRow(
                             entry = entry,
                             leaving = pendingExit.containsKey(entry),
-                            onExited = { pendingExit.remove(entry)?.invoke() },
+                            onExited = { onRowExited(entry) },
                         ) {
                             TrashRow(
                                 entry = entry,
@@ -220,10 +235,15 @@ fun TrashScreen(onBack: () -> Unit) {
             onDismissRequest = { confirmRestoreAll = false },
             confirmText = "恢复",
             onConfirm = {
-                val all = entries
-                Trash.clear()
-                prefs.history = (prefs.history + all).sortedByDescending { it.at }
                 confirmRestoreAll = false
+                val all = entries
+                if (all.isNotEmpty() && bulkAfterExit == null) {
+                    bulkAfterExit = {
+                        Trash.clear()
+                        prefs.history = (prefs.history + all).sortedByDescending { it.at }
+                    }
+                    all.forEach { pendingExit[it] = null }
+                }
             }
         ) {
             Text(
@@ -242,8 +262,12 @@ fun TrashScreen(onBack: () -> Unit) {
             confirmText = "彻底删除",
             onDismiss = { confirmClear = false },
             onConfirm = {
-                Trash.clear()
                 confirmClear = false
+                val all = entries
+                if (all.isNotEmpty() && bulkAfterExit == null) {
+                    bulkAfterExit = { Trash.clear() }
+                    all.forEach { pendingExit[it] = null }
+                }
             }
         )
     }
