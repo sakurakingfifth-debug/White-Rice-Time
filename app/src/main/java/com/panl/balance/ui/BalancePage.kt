@@ -121,7 +121,6 @@ fun BalancePage(
         val coverBottom = (navBottomDp / screenHdp).coerceIn(0f, 0.5f)
         SeamlessEntryCard(
             title = "余额明细",
-            subtitle = "构成、多币种与全部变动记录",
             trailing = if (vm.history.isEmpty()) null else "${vm.history.size} 条",
             dark = Appearance.dark(),
             blue = vm.blueAccent,
@@ -416,15 +415,6 @@ private fun UsageCard(history: List<HistoryEntry>, currency: String, peakState: 
                 )
             }
 
-            Text(
-                if (history.size < 2) {
-                    "记录满两条后开始统计。只累计余额下降，充值与赠送不计入。"
-                } else {
-                    "按余额下降累计，充值与赠送不计入。"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = dim
-            )
         }
     }
 }

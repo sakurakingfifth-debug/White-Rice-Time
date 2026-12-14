@@ -51,7 +51,7 @@ private data class EntryState(
 @Composable
 fun SeamlessEntryCard(
     title: String,
-    subtitle: String,
+    subtitle: String = "",
     trailing: String?,
     dark: Boolean,
     blue: Boolean,
@@ -113,11 +113,13 @@ private fun EntryContent(state: EntryState, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 color = scheme.onSurface
             )
-            Text(
-                state.subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant
-            )
+            if (state.subtitle.isNotEmpty()) {
+                Text(
+                    state.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant
+                )
+            }
         }
         if (!state.trailing.isNullOrBlank()) {
             Text(

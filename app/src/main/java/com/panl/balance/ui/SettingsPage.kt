@@ -175,7 +175,6 @@ fun SettingsPage(
                 PuiNavRow(
                     icon = PuiIcon.Brush,
                     title = "外观与导航栏",
-                    subtitle = "主题、主题色、模糊",
                     showDivider = false,
                     onClick = open
                 )
@@ -201,7 +200,6 @@ fun SettingsPage(
                 PuiNavRow(
                     icon = PuiIcon.Refresh,
                     title = "自动刷新、后台与通知",
-                    subtitle = "轮询间隔、后台常驻、充值更新提醒",
                     showDivider = false,
                     onClick = open
                 )
@@ -212,7 +210,7 @@ fun SettingsPage(
             PuiSwitchRow(
                 icon = PuiIcon.WalletSearch,
                 title = "低余额提醒",
-                subtitle = "余额低于阈值时在首页显示提示",
+                subtitle = "",
                 checked = vm.lowAlert,
                 onChange = { vm.updateLowAlert(it) },
                 showDivider = true
@@ -256,11 +254,6 @@ fun SettingsPage(
                 PuiNavRow(
                     icon = PuiIcon.Trash,
                     title = "回收站",
-                    subtitle = if (vm.trash.isEmpty()) {
-                        "清空后的余额记录会先放到这里"
-                    } else {
-                        "已暂存 ${vm.trash.size} 条，进去可恢复或彻底删除"
-                    },
                     onClick = open
                 )
             }
@@ -329,7 +322,6 @@ fun SettingsPage(
             PuiNavRow(
                 icon = PuiIcon.Code,
                 title = "GitHub 项目",
-                subtitle = "${UpdateClient.OWNER}/${UpdateClient.REPO}",
                 onClick = { openUrl(context, UpdateClient.REPO_URL) }
             )
             val aboutActivity = context.findActivity()
@@ -359,11 +351,6 @@ fun SettingsPage(
                 Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    "没有自建服务器，也没有统计上报。余额数据只在你刷新时从 DeepSeek 官方接口拉取。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 // 和「清空余额记录」同一个样式：整宽次级按钮，不再是行内文字链
                 PuiGhostButton("打开用量后台", Modifier.fillMaxWidth()) {
                     openUrl(context, DeepSeekClient.KEYS_URL)
