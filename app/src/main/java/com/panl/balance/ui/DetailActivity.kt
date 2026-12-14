@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,8 @@ class DetailActivity : ComponentActivity() {
 
             var snapshot by remember { mutableStateOf(prefs.lastSnapshot) }
             var history by remember { mutableStateOf(prefs.history) }
+            // 长按某条记录 → 确认后删除（进回收站）
+            var pendingDelete by remember { mutableStateOf<Pair<HistoryEntry, Double?>?>(null) }
             var loading by remember { mutableStateOf(false) }
             val blue = Appearance.accentMode == Prefs.MODE_DEFAULT
 
@@ -89,6 +92,8 @@ class DetailActivity : ComponentActivity() {
                     Modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
+                        // 弹窗打开时整页虚化（和首页 / 设置 / 回收站同一套）
+                        .dialogBackdropBlur()
                 ) {
                     Column(
                         Modifier
@@ -147,11 +152,33 @@ class DetailActivity : ComponentActivity() {
                                     entry to if (index > 0) entry.total - history[index - 1].total else null
                                 }
                                 rows.forEachIndexed { rowIndex, (entry, delta) ->
-                                    HistoryRow(entry, delta, rowIndex != rows.lastIndex)
+                                    HistoryRow(
+                                        entry, delta, rowIndex != rows.lastIndex,
+                                        onLongClick = { pendingDelete = entry to delta }
+                                    )
                                 }
                             }
                         }
                     }
+                }
+
+                pendingDelete?.let { (entry, delta) ->
+                    HistoryDeleteDialog(
+                        entry = entry,
+                        delta = delta,
+                        onDismiss = { pendingDelete = null },
+                        onConfirm = {
+                            pendingDelete = null
+                            val idx = history.indexOf(entry)
+                            if (idx >= 0) {
+                                val next = history.toMutableList().also { it.removeAt(idx) }
+                                history = next
+                                prefs.history = next
+                                // 和首页一样：删除先挪进回收站，可恢复
+                                com.panl.balance.data.Trash.add(entry)
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -320,12 +347,18 @@ private fun CurrencyRow(item: CurrencyBalance, showDivider: Boolean) {
 }
 
 @Composable
-private fun HistoryRow(entry: HistoryEntry, delta: Double?, showDivider: Boolean) {
+private fun HistoryRow(
+    entry: HistoryEntry,
+    delta: Double?,
+    showDivider: Boolean,
+    onLongClick: () -> Unit = {},
+) {
     val scheme = MaterialTheme.colorScheme
     Column {
         Row(
             Modifier
                 .fillMaxWidth()
+                .combinedClickable(onClick = {}, onLongClick = onLongClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

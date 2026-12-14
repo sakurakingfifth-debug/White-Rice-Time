@@ -22,6 +22,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -143,8 +149,12 @@ fun AppDialog(
             exit = scaleOut(targetScale = 0.88f, animationSpec = tween(durationMillis = 240)) +
                 fadeOut(tween(durationMillis = 200))
         ) {
+            // 外面多留 2dp：卡片底部的斜向折射阴影要画在卡片外沿，不留位会被弹窗窗口裁掉
+            Box(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .refractionShadow(radius = 28.dp, drop = 2.dp, color = Color.Black),
                 shape = RoundedCornerShape(28.dp),
                 color = scheme.surfaceContainerLowest
             ) {
@@ -183,6 +193,7 @@ fun AppDialog(
                         confirmEnabled = confirmEnabled
                     )
                 }
+            }
             }
         }
     }
@@ -281,3 +292,32 @@ fun Modifier.fadeEdges(scroll: ScrollState, fade: Dp = 20.dp): Modifier = this
             blendMode = BlendMode.DstIn
         )
     }
+
+/**
+ * 弹窗卡片底部的「斜向折射阴影」。
+ *
+ * 做法：把与卡片同形状的圆角矩形**整体往下挪 [drop]** 画在卡片后面 —— 上半截被卡片盖住，
+ * 只从底边露出一条 2dp 的月牙；填充用从左到右的斜向渐变（{clear} → {dark}），
+ * 暗端沉在右下角，看起来像光从左上折进来、在卡片底缘被折射出的暗带；
+ * 两端没有硬边，不会像描边。
+ */
+private fun Modifier.refractionShadow(
+    radius: Dp,
+    drop: Dp,
+    color: Color,
+    alpha: Float = 0.42f,
+): Modifier = this.drawBehind {
+    val h = drop.toPx()
+    val r = CornerRadius(radius.toPx())
+    val path = Path().apply {
+        addRoundRect(RoundRect(Rect(0f, h, size.width, size.height + h), r, r))
+    }
+    drawPath(
+        path,
+        Brush.linearGradient(
+            colors = listOf(color.copy(alpha = 0f), color.copy(alpha = alpha)),
+            start = Offset(0f, size.height + h),
+            end = Offset(size.width, size.height + h)
+        )
+    )
+}

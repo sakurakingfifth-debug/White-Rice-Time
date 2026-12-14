@@ -31,6 +31,12 @@ object Trash {
         prefs?.trash = entries
     }
 
+    /** 单条删除（记录上长按删除）—— 只进回收站，仍然可恢复。 */
+    fun add(entry: HistoryEntry) {
+        entries = listOf(entry) + entries
+        prefs?.trash = entries
+    }
+
     /** 彻底删除一条 —— 到这一步才真的没了。 */
     fun remove(entry: HistoryEntry) {
         entries = entries.filterNot { it == entry }

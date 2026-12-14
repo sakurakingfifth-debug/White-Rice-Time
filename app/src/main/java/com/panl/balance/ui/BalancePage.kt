@@ -8,6 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -177,7 +180,7 @@ fun BalancePage(
         }
 
         if (vm.hasKey) {
-            HistoryGroup(history = vm.history)
+            HistoryGroup(history = vm.history, onDelete = { vm.deleteHistoryEntry(it) })
         }
     }
 }
@@ -247,7 +250,9 @@ private fun CurrencyRow(item: CurrencyBalance, showDivider: Boolean) {
 }
 
 @Composable
-private fun HistoryGroup(history: List<HistoryEntry>) {
+private fun HistoryGroup(history: List<HistoryEntry>, onDelete: (HistoryEntry) -> Unit) {
+    // 长按某一条 → 弹确认框 → 删除这一条（进回收站，可恢复）
+    var pendingDelete by remember { mutableStateOf<Pair<HistoryEntry, Double?>?>(null) }
     PuiGroup("最近变动") {
         if (history.isEmpty()) {
             Text(
@@ -264,19 +269,41 @@ private fun HistoryGroup(history: List<HistoryEntry>) {
             }
             rows.forEachIndexed { rowIndex, pair ->
                 val (entry, delta) = pair
-                HistoryRow(entry = entry, delta = delta, showDivider = rowIndex != rows.lastIndex)
+                HistoryRow(
+                    entry = entry,
+                    delta = delta,
+                    showDivider = rowIndex != rows.lastIndex,
+                    onLongClick = { pendingDelete = entry to delta }
+                )
             }
         }
+    }
+    pendingDelete?.let { (entry, delta) ->
+        HistoryDeleteDialog(
+            entry = entry,
+            delta = delta,
+            onDismiss = { pendingDelete = null },
+            onConfirm = {
+                pendingDelete = null
+                onDelete(entry)
+            }
+        )
     }
 }
 
 @Composable
-private fun HistoryRow(entry: HistoryEntry, delta: Double?, showDivider: Boolean) {
+private fun HistoryRow(
+    entry: HistoryEntry,
+    delta: Double?,
+    showDivider: Boolean,
+    onLongClick: () -> Unit = {},
+) {
     val scheme = MaterialTheme.colorScheme
     Column {
         Row(
             Modifier
                 .fillMaxWidth()
+                .combinedClickable(onClick = {}, onLongClick = onLongClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -315,6 +315,19 @@ class BalanceViewModel(app: Application) : AndroidViewModel(app), MemoryGuard.Sc
         Trash.addAll(moved)
     }
 
+    /**
+     * 删除单条记录：从历史里摘掉这一条，放进回收站（和「清空余额记录」同一出口，可恢复）。
+     * 回收站里彻底删除才是真删。
+     */
+    fun deleteHistoryEntry(entry: HistoryEntry) {
+        val idx = history.indexOf(entry)
+        if (idx < 0) return
+        val next = history.toMutableList().also { it.removeAt(idx) }
+        history = next
+        prefs.history = next
+        Trash.add(entry)
+    }
+
     /** 回收站里恢复一条：搬回记录并重新按时间排序。 */
     fun restoreTrashEntry(entry: HistoryEntry) {
         Trash.remove(entry)
