@@ -38,6 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -97,6 +102,9 @@ fun TrashScreen(onBack: () -> Unit) {
     var confirmRestoreAll by remember { mutableStateOf(false) }
     val pageScroll = rememberScrollState()
     var pendingPurge by remember { mutableStateOf<HistoryEntry?>(null) }
+    // 行退场动画：点恢复/彻底删除后先把这行标成「离场中」，等它缩没、淡完再真正改数据；
+    // 值是退场结束后要执行的动作（恢复或彻底删除），两类操作共用同一条动画路径
+    val pendingExit = remember { mutableStateMapOf<HistoryEntry, () -> Unit>() }
 
     Box(
         Modifier
@@ -159,15 +167,26 @@ fun TrashScreen(onBack: () -> Unit) {
             } else {
                 PuiGroup(title = "共 ${entries.size} 条") {
                     entries.forEachIndexed { index, entry ->
-                        TrashRow(
+                        AnimatedTrashRow(
                             entry = entry,
-                            showDivider = index != entries.lastIndex,
-                            onRestore = {
-                                Trash.remove(entry)
-                                prefs.history = (prefs.history + entry).sortedByDescending { it.at }
-                            },
-                            onPurge = { pendingPurge = entry }
-                        )
+                            leaving = pendingExit.containsKey(entry),
+                            onExited = { pendingExit.remove(entry)?.invoke() },
+                        ) {
+                            TrashRow(
+                                entry = entry,
+                                showDivider = index != entries.lastIndex,
+                                onRestore = {
+                                    // 先播退场动画，缩没了再搬回
+                                    if (!pendingExit.containsKey(entry)) {
+                                        pendingExit[entry] = {
+                                            Trash.remove(entry)
+                                            prefs.history = (prefs.history + entry).sortedByDescending { it.at }
+                                        }
+                                    }
+                                },
+                                onPurge = { pendingPurge = entry }
+                            )
+                        }
                     }
                 }
 
@@ -236,11 +255,46 @@ fun TrashScreen(onBack: () -> Unit) {
             confirmText = "彻底删除",
             onDismiss = { pendingPurge = null },
             onConfirm = {
-                Trash.remove(entry)
                 pendingPurge = null
+                if (!pendingExit.containsKey(entry)) {
+                    pendingExit[entry] = { Trash.remove(entry) }
+                }
             }
         )
     }
+}
+
+/**
+ * 给回收站行套一层退场动画：高度收起 + 淡出。
+ *
+ * 关键点是「数据不能在点击那一刻就删」—— 行还在列表里，AnimatedVisibility 才有东西可缩；
+ * 等动画播完（[MutableTransitionState.isIdle] 且 currentState 为 false）才回调 [onExited]，
+ * 这时父级才真正把记录从 [Trash] 里移走。
+ */
+@Composable
+private fun AnimatedTrashRow(
+    entry: HistoryEntry,
+    leaving: Boolean,
+    onExited: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val state = remember(entry) { MutableTransitionState(true) }
+    val currentOnExited by rememberUpdatedState(onExited)
+
+    LaunchedEffect(leaving) {
+        if (leaving) state.targetState = false
+    }
+    LaunchedEffect(state.isIdle, state.currentState) {
+        if (state.isIdle && !state.currentState) currentOnExited()
+    }
+    AnimatedVisibility(
+        visibleState = state,
+        enter = fadeIn(tween(160)) + expandVertically(tween(200)),
+        exit = fadeOut(tween(150)) + shrinkVertically(
+            animationSpec = tween(240),
+            shrinkTowards = Alignment.Top
+        ),
+    ) { content() }
 }
 
 /** 一条回收站记录：时间 + 金额，右侧「恢复 / 删除」。 */
